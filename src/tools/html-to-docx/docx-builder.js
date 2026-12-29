@@ -55,12 +55,11 @@ function mapAlign(align) {
 
 /**
  * 生成标准 styles.xml（含中文字体 eastAsia 回退与标题大纲级别）
- * @param {boolean} normalizeChinese
  * @returns {string}
  */
-function buildStylesXml(normalizeChinese) {
-  const eastAsia = normalizeChinese ? "微软雅黑" : "微软雅黑";
-  const ascii = normalizeChinese ? "Calibri" : "Calibri";
+function buildStylesXml() {
+  const eastAsia = "微软雅黑";
+  const ascii = "Calibri";
   const headingSpecs = [
     { id: "Heading1", name: "heading 1", outline: 0, sz: 36, before: 240, after: 140 },
     { id: "Heading2", name: "heading 2", outline: 1, sz: 30, before: 220, after: 120 },
@@ -283,7 +282,9 @@ export async function buildDocxBytes(ir, options = {}) {
       parts.push('<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:eastAsia="微软雅黑"/>');
     } else if (s.fontFamily) {
       const f = escapeXml(s.fontFamily);
-      parts.push(`<w:rFonts w:ascii="${f}" w:hAnsi="${f}" w:eastAsia="${f}"/>`);
+      const isDefaultZh = normalizeChinese && s.fontFamily === "微软雅黑";
+      const asciiFont = isDefaultZh ? "Calibri" : f;
+      parts.push(`<w:rFonts w:ascii="${asciiFont}" w:hAnsi="${asciiFont}" w:eastAsia="${f}"/>`);
     }
     if (s.bold) parts.push("<w:b/><w:bCs/>");
     if (s.italic) parts.push("<w:i/><w:iCs/>");
@@ -329,12 +330,19 @@ export async function buildDocxBytes(ir, options = {}) {
         if (run.type === "text") {
           const rawText = String(run.text ?? "");
           if (rawText.length === 0) return "";
-          const escaped = escapeXml(rawText);
-          if (escaped.length === 0) return "";
-          const needsPreserve =
-            /^\s|\s$|\u00a0| {2,}/.test(rawText);
-          const spaceAttr = needsPreserve ? ' xml:space="preserve"' : "";
-          return `<w:r>${serializeRPr(run.style, inLink)}<w:t${spaceAttr}>${escaped}</w:t></w:r>`;
+          const rPrXml = serializeRPr(run.style, inLink);
+          const segments = rawText.replace(/\r\n?/g, "\n").split("\n");
+          return segments
+            .map((seg, idx) => {
+              const brXml = idx > 0 ? "<w:r><w:br/></w:r>" : "";
+              if (seg.length === 0) return brXml;
+              const escaped = escapeXml(seg);
+              if (escaped.length === 0) return brXml;
+              const needsPreserve = /^\s|\s$|\u00a0| {2,}/.test(seg);
+              const spaceAttr = needsPreserve ? ' xml:space="preserve"' : "";
+              return `${brXml}<w:r>${rPrXml}<w:t${spaceAttr}>${escaped}</w:t></w:r>`;
+            })
+            .join("");
         }
         return "";
       })
@@ -433,6 +441,10 @@ export async function buildDocxBytes(ir, options = {}) {
         flushActiveAt();
         const colSpan = Math.max(1, Math.floor(Number(cell.colSpan) || 1));
         const rowSpan = Math.max(1, Math.floor(Number(cell.rowSpan) || 1));
+        // 若畸形 HTML 的 colSpan 横跨了已激活的 rowSpan 列，清理被覆盖列防止残留鬼单元格
+        for (let c = col; c < col + colSpan; c++) {
+          if (activeSpans.has(c)) activeSpans.delete(c);
+        }
         outCells.push({
           colSpan,
           vMerge: rowSpan > 1 ? "restart" : null,
@@ -450,16 +462,24 @@ export async function buildDocxBytes(ir, options = {}) {
     }
 
     if (maxCols === 0) return "";
-    const colWidth = Math.max(400, Math.floor(contentWidthTwips / maxCols));
-    const tblGrid = Array.from({ length: maxCols }, () => `<w:gridCol w:w="${colWidth}"/>`).join("");
+    // 将整除余数分配至末列，确保 tblGrid 列宽之和精确等于内容区宽度且不溢出 A4
+    const baseColWidth = Math.max(120, Math.floor(contentWidthTwips / maxCols));
+    const colWidths = Array.from({ length: maxCols }, () => baseColWidth);
+    const remainder = contentWidthTwips - baseColWidth * maxCols;
+    if (remainder > 0) colWidths[maxCols - 1] += remainder;
+    const tblGrid = colWidths.map((w) => `<w:gridCol w:w="${w}"/>`).join("");
 
     const rowsXml = normalizedRows
       .map((row) => {
         let rowCols = 0;
         const cellsXml = row.cells
           .map((cell) => {
+            let cellWidth = 0;
+            for (let i = 0; i < cell.colSpan; i++) {
+              cellWidth += colWidths[rowCols + i] ?? baseColWidth;
+            }
             rowCols += cell.colSpan;
-            const tcPr = [`<w:tcW w:w="${colWidth * cell.colSpan}" w:type="dxa"/>`];
+            const tcPr = [`<w:tcW w:w="${cellWidth}" w:type="dxa"/>`];
             if (cell.colSpan > 1) tcPr.push(`<w:gridSpan w:val="${cell.colSpan}"/>`);
             if (cell.vMerge === "restart") tcPr.push('<w:vMerge w:val="restart"/>');
             else if (cell.vMerge === "continue") tcPr.push("<w:vMerge/>");
@@ -479,7 +499,8 @@ export async function buildDocxBytes(ir, options = {}) {
         // 对不规则短行补齐空单元格，避免 Word/WPS 表格错列
         let padXml = "";
         while (rowCols < maxCols) {
-          padXml += `<w:tc><w:tcPr><w:tcW w:w="${colWidth}" w:type="dxa"/></w:tcPr><w:p/></w:tc>`;
+          const padW = colWidths[rowCols] ?? baseColWidth;
+          padXml += `<w:tc><w:tcPr><w:tcW w:w="${padW}" w:type="dxa"/></w:tcPr><w:p/></w:tc>`;
           rowCols += 1;
         }
         const trPr = row.isHeader ? "<w:trPr><w:tblHeader/></w:trPr>" : "";
@@ -655,7 +676,7 @@ export async function buildDocxBytes(ir, options = {}) {
     { name: "[Content_Types].xml", data: contentTypesXml },
     { name: "_rels/.rels", data: rootRelsXml },
     { name: "word/document.xml", data: documentXml },
-    { name: "word/styles.xml", data: buildStylesXml(normalizeChinese) },
+    { name: "word/styles.xml", data: buildStylesXml() },
     { name: "word/_rels/document.xml.rels", data: docRelsXml },
   ];
   if (usesNumbering) {

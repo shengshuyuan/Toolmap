@@ -91,4 +91,53 @@ assert.ok(liRuns.some((r) => r.type === "link" && r.href === "https://mail.10086
 assert.ok(liRuns.some((r) => r.type === "break"), "<li> 内直属 <br> 必须保留为 break");
 assert.ok(liRuns.some((r) => r.type === "tab"), "<li> 内直属 Apple-tab-span 必须保留为 tab");
 
+// Minor #5: 隐藏 <tbody> 内的行必须跳过，且按 thead → tbody → tfoot 顺序提取；直属 Apple-tab-span 不得丢失
+function makeSectionNode(tag, childNodes = [], attrs = {}) {
+  const n = makeNode(tag, attrs, childNodes);
+  for (const c of childNodes) {
+    c.parentElement = n;
+    if (tag === "table" && c.tagName === "TR") c._table = n;
+  }
+  return n;
+}
+const hiddenTd = makeNode("td", {}, [makeText("隐藏行内容")]);
+const hiddenTr = makeSectionNode("tr", [hiddenTd]);
+const hiddenTbody = makeSectionNode("tbody", [hiddenTr], { "data-hidden": "1" });
+const visTd = makeNode("td", {}, [makeText("可见正文行")]);
+const visTr = makeSectionNode("tr", [visTd]);
+const visTbody = makeSectionNode("tbody", [visTr]);
+const footTd = makeNode("td", {}, [makeText("表尾行")]);
+const footTr = makeSectionNode("tr", [footTd]);
+const tfoot = makeSectionNode("tfoot", [footTr]);
+const headTh = makeNode("th", {}, [makeText("表头行")]);
+const headTr = makeSectionNode("tr", [headTh]);
+const thead = makeSectionNode("thead", [headTr]);
+// 故意把 tfoot 放在 thead 前，验证按 thead → tbody → tfoot 视觉顺序提取
+const tblNode = makeSectionNode("table", [tfoot, hiddenTbody, visTbody, thead]);
+for (const tr of [hiddenTr, visTr, footTr, headTr]) {
+  tr.closest = (sel) => (sel === "table" ? tblNode : null);
+}
+tblNode.querySelectorAll = (sel) => (sel === "tr" ? [footTr, hiddenTr, visTr, headTr] : []);
+
+const directTab = makeNode("span", { class: "Apple-tab-span" });
+const tabDiv = makeNode("div", {}, [makeText("•"), directTab, makeText("条款")]);
+const body2 = makeNode("body", {}, [tblNode, tabDiv]);
+const fakeWin2 = {
+  getComputedStyle: (el) => ({
+    ...fakeWin.getComputedStyle(el),
+    display: el.getAttribute?.("data-hidden") === "1" ? "none" : "block",
+  }),
+};
+const m5Ir = await extractFromDocument(
+  { body: body2 },
+  fakeWin2,
+  { cleanHtml: "", title: "", diagnostics: { externalImages: 0, strippedLinks: 0, strippedElements: 0 } }
+);
+const tblRows = m5Ir.blocks[0].rows;
+assert.equal(tblRows.length, 3, "隐藏 <tbody> 内的行不应被导出");
+assert.equal(tblRows[0].cells[0].blocks[0].runs[0].text, "表头行", "应优先输出 thead");
+assert.equal(tblRows[1].cells[0].blocks[0].runs[0].text, "可见正文行", "其次输出 tbody");
+assert.equal(tblRows[2].cells[0].blocks[0].runs[0].text, "表尾行", "最后输出 tfoot");
+assert.ok(m5Ir.blocks[1].runs.some((r) => r.type === "tab"), "容器直属 Apple-tab-span 必须保留为 tab");
+
 console.log("html-to-docx extractor unit tests passed");

@@ -64,14 +64,20 @@ function buildBlockStyle(style) {
   if (style.align === "center" || style.align === "right" || style.align === "justify" || style.align === "left") {
     parts.push(`text-align:${style.align}`);
   }
-  if (typeof style.lineHeight === "number" && style.lineHeight >= 1 && style.lineHeight <= 3.5) {
+  if (typeof style.lineHeight === "number" && Number.isFinite(style.lineHeight) && style.lineHeight >= 1 && style.lineHeight <= 3.5) {
     parts.push(`line-height:${style.lineHeight}`);
   }
-  if (typeof style.firstLineChars === "number" && style.firstLineChars > 0) {
+  if (typeof style.marginTopPt === "number" && Number.isFinite(style.marginTopPt) && style.marginTopPt >= 0) {
+    parts.push(`margin-top:${Math.min(72, style.marginTopPt)}pt`);
+  }
+  if (typeof style.marginBottomPt === "number" && Number.isFinite(style.marginBottomPt) && style.marginBottomPt >= 0) {
+    parts.push(`margin-bottom:${Math.min(72, style.marginBottomPt)}pt`);
+  }
+  if (typeof style.firstLineChars === "number" && Number.isFinite(style.firstLineChars) && style.firstLineChars > 0) {
     const em = Number((style.firstLineChars / 100).toFixed(2));
     parts.push(`text-indent:${em}em`);
-  } else if (typeof style.firstLinePt === "number" && style.firstLinePt > 0) {
-    parts.push(`text-indent:${style.firstLinePt}pt`);
+  } else if (typeof style.firstLinePt === "number" && Number.isFinite(style.firstLinePt) && style.firstLinePt > 0) {
+    parts.push(`text-indent:${Math.min(120, style.firstLinePt)}pt`);
   }
   const bg = safeHex(style.backgroundColor);
   if (bg) parts.push(`background:${bg};padding:4px 8px;border-radius:4px`);
@@ -182,7 +188,8 @@ function renderBlocks(blocks) {
       }
       if (block.type === "externalImage") {
         const label = block.alt ? `${block.alt}` : "未命名图片";
-        const linkPart = isSafeHref(block.src)
+        const isHttpImg = isSafeHref(block.src) && /^https?:\/\//i.test(String(block.src).trim());
+        const linkPart = isHttpImg
           ? ` <a class="h2d-doc-link" href="${escapeHtml(block.src)}" target="_blank" rel="noopener noreferrer">查看原图链接</a>`
           : "";
         return `<p class="h2d-doc-ext-img">[外链图片未打包：${escapeHtml(label)}]${linkPart}</p>`;

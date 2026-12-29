@@ -5,6 +5,17 @@
 
 格式参考 Keep a Changelog，版本号遵循 SemVer 风格。
 
+## [0.7.1] - 2026-12-29
+
+### Fixed
+- HTML 转 Word：上传文件前提前校验 10 MB 限额；二次导入空或失败内容时恢复预览状态栏文案；重复挂载时先清理旧全局监听
+- HTML 转 Word：修复隐藏 `<tbody>` 行被导出、表格 `thead/tbody/tfoot` 顺序、直属 `Apple-tab-span` 保留、非 base64 SVG `data:image/svg+xml` 栅格化与解码失败告警
+- HTML 转 Word：规范中文排版下西文严格使用 `Calibri`、中文使用 `微软雅黑`；行内 `\n` 拆分为 `<w:br/>`；表格列宽余数精确补齐至 A4 内容区宽度；合并多段拆分的段首 `&nbsp;` 并跳过居中/带前导 tab 段落
+- HTML 转 Word：收紧 HTML 源码识别与纯空白粘贴的 10 MB 校验；预览同步段落上下间距；`tablist` 支持左右方向键与 Home/End 切换
+
+### Changed
+- 抽离 `downloadBlob` 至 `src/shared/file-download.js` 供图片压缩与 HTML 转 Word 共用；从 `dom-extractor.js` 拆出 `style-utils.js`
+
 ## [0.7.0] - 2026-12-29
 
 ### Added

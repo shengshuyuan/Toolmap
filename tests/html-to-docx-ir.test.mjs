@@ -51,4 +51,41 @@ assert.ok(!previewHtml.includes("<script"), "预览绝不包含脚本");
 assert.ok(!previewHtml.includes('font-family:"'), "style 属性内不得出现未转义双引号");
 assert.ok(previewHtml.includes("font-family:'微软雅黑',sans-serif"), "预览应输出合法单引号 font-family");
 
+// Minor #6: 多个拆分的段首 &nbsp; run 合并转为首行缩进；居中段落/带前导 tab 段落不误转
+/** @type {any} */
+const nbspEdgeIr = {
+  meta: { title: "缩进测试", warnings: [] },
+  blocks: [
+    {
+      type: "paragraph",
+      style: { marginTopPt: 10, marginBottomPt: 6 },
+      runs: [
+        { type: "text", text: "\u00a0", style: {} },
+        { type: "text", text: "\u00a0正文内容", style: {} },
+      ],
+    },
+    {
+      type: "paragraph",
+      style: { align: "center" },
+      runs: [{ type: "text", text: "\u00a0\u00a0居中标题", style: {} }],
+    },
+    {
+      type: "paragraph",
+      style: {},
+      runs: [{ type: "tab" }, { type: "text", text: "\u00a0\u00a0带制表符", style: {} }],
+    },
+    { type: "externalImage", alt: "邮箱图标", src: "mailto:test@example.com" },
+  ],
+};
+const nbspNorm = applyExportOptions(nbspEdgeIr, { normalizeChinese: true });
+assert.equal(nbspNorm.blocks[0].style.firstLineChars, 200, "拆分的多段段首 &nbsp; 应合并转为首行缩进");
+assert.equal(nbspNorm.blocks[0].runs.map((r) => r.text).join(""), "正文内容");
+assert.equal(nbspNorm.blocks[1].style.firstLineChars, undefined, "居中段落不应误加首行缩进");
+assert.equal(nbspNorm.blocks[2].style.firstLineChars, undefined, "含前导 tab 的段落不应误转首行缩进");
+
+const edgePreview = renderPreviewHtml(nbspNorm, { marginPreset: "standard", normalizeChinese: true });
+assert.ok(edgePreview.includes("margin-top:10pt"), "预览应反映 marginTopPt");
+assert.ok(edgePreview.includes("margin-bottom:6pt"), "预览应反映 marginBottomPt");
+assert.ok(!edgePreview.includes("mailto:test@example.com"), "externalImage 对 mailto: 不应渲染为查看原图链接");
+
 console.log("html-to-docx IR transform & preview tests passed");

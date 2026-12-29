@@ -136,6 +136,39 @@ const olNumIds = [...docXml.matchAll(/<w:numId w:val="(\d+)"\/>/g)].map((m) => m
 assert.equal(new Set(olNumIds).size, 2, "两个独立有序列表应使用不同的 numId 以重置编号");
 assert.ok(numberingXml.includes('<w:startOverride w:val="1"/>'), "numbering.xml 应包含 startOverride=1");
 
+// Minor #4: 规范中文排版下西文用 Calibri + 中文用微软雅黑；行内 \n 拆分为 <w:br/>；表格余数补齐精确等于内容区宽
+/** @type {any} */
+const minor4Ir = {
+  meta: { title: "细节测试", warnings: [] },
+  blocks: [
+    {
+      type: "paragraph",
+      style: {},
+      runs: [{ type: "text", text: "第一行\n第二行", style: {} }],
+    },
+    {
+      type: "table",
+      rows: [
+        {
+          isHeader: false,
+          cells: [
+            { colSpan: 1, rowSpan: 1, style: {}, blocks: [{ type: "paragraph", style: {}, runs: [{ type: "text", text: "1", style: {} }] }] },
+            { colSpan: 1, rowSpan: 1, style: {}, blocks: [{ type: "paragraph", style: {}, runs: [{ type: "text", text: "2", style: {} }] }] },
+            { colSpan: 1, rowSpan: 1, style: {}, blocks: [{ type: "paragraph", style: {}, runs: [{ type: "text", text: "3", style: {} }] }] },
+          ],
+        },
+      ],
+    },
+  ],
+};
+const m4 = await buildDocxBytes(minor4Ir, { marginPreset: "standard", normalizeChinese: true });
+const m4Entries = unzipStore(m4.bytes);
+const m4DocXml = decoder.decode(m4Entries.get("word/document.xml"));
+assert.ok(m4DocXml.includes('w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="微软雅黑"'), "规范模式下西文应为 Calibri、中文应为微软雅黑");
+assert.ok(m4DocXml.includes("<w:br/>"), "行内 text 中的 \\n 应拆分为 <w:br/>");
+const gridWidths = [...m4DocXml.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map((m) => Number(m[1]));
+assert.equal(gridWidths.reduce((a, b) => a + b, 0), 11906 - 2880, "表格 tblGrid 列宽之和应精确等于 A4 内容区宽度");
+
 const blobRes = await buildDocxBlob(sampleIr);
 assert.equal(blobRes.blob.type, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 

@@ -47,33 +47,58 @@ function hasMeaningfulContent(runs) {
 }
 
 /**
- * 判断首段文字是否包含段首空白缩进，并在需要时剥离
+ * 判断段落首部连续文本 run 是否包含段首空白缩进（支持合并多个拆分 run），并在需要时剥离
  * @param {any[]} runs
+ * @param {any} paraStyle
  * @returns {{ runs: any[], converted: boolean }}
  */
-function convertLeadingNbspIndent(runs) {
-  const idx = runs.findIndex((r) => r && r.type === "text" && typeof r.text === "string" && r.text.length > 0);
-  if (idx === -1) return { runs, converted: false };
-  // 只有当该文本前没有实质内容时才视作段首缩进
-  for (let i = 0; i < idx; i++) {
-    const prev = runs[i];
-    if (prev && (prev.type === "inlineImage" || prev.type === "link" || prev.type === "break")) {
-      return { runs, converted: false };
-    }
+function convertLeadingNbspIndent(runs, paraStyle) {
+  if (!Array.isArray(runs) || runs.length === 0) return { runs, converted: false };
+  // 居中、右对齐或已有首行缩进的段落不改写
+  if (paraStyle?.align === "center" || paraStyle?.align === "right") {
+    return { runs, converted: false };
   }
-  const text = runs[idx].text;
-  const match = text.match(/^([\u00a0\u3000 ]+)/);
-  if (!match) return { runs, converted: false };
-  const prefix = match[1];
-  const nbspCount = (prefix.match(/[\u00a0\u3000]/g) || []).length;
-  if (nbspCount < 2 && prefix.length < 4) return { runs, converted: false };
+  if (paraStyle?.firstLinePt > 0 || paraStyle?.firstLineChars > 0) {
+    return { runs, converted: false };
+  }
 
-  const rest = text.slice(prefix.length);
-  const nextRuns = runs.slice();
-  if (rest.length > 0) {
-    nextRuns[idx] = { ...runs[idx], text: rest };
-  } else {
-    nextRuns.splice(idx, 1);
+  // 收集从首部连续出现的纯空白 / 带前导空白的 text run；遇到 tab/img/link/break 立即中止
+  let combinedPrefix = "";
+  /** @type {Array<{ index: number, consumed: number }>} */
+  const slices = [];
+
+  for (let i = 0; i < runs.length; i++) {
+    const r = runs[i];
+    if (!r || r.type !== "text" || typeof r.text !== "string") {
+      if (slices.length === 0) return { runs, converted: false };
+      break;
+    }
+    const match = r.text.match(/^([\u00a0\u3000 ]+)/);
+    if (!match) {
+      if (slices.length === 0) return { runs, converted: false };
+      break;
+    }
+    combinedPrefix += match[1];
+    slices.push({ index: i, consumed: match[1].length });
+    if (match[1].length < r.text.length) break;
+  }
+
+  const nbspCount = (combinedPrefix.match(/[\u00a0\u3000]/g) || []).length;
+  if (nbspCount < 2 && combinedPrefix.length < 4) return { runs, converted: false };
+
+  /** @type {any[]} */
+  const nextRuns = [];
+  const sliceMap = new Map(slices.map((s) => [s.index, s.consumed]));
+  for (let i = 0; i < runs.length; i++) {
+    const consumed = sliceMap.get(i);
+    if (consumed === undefined) {
+      nextRuns.push(runs[i]);
+      continue;
+    }
+    const rest = runs[i].text.slice(consumed);
+    if (rest.length > 0) {
+      nextRuns.push({ ...runs[i], text: rest });
+    }
   }
   return { runs: nextRuns, converted: true };
 }
@@ -142,7 +167,7 @@ export function applyExportOptions(ir, options = {}) {
           continue;
         }
         if (normalizeChinese) {
-          const indentRes = convertLeadingNbspIndent(runs);
+          const indentRes = convertLeadingNbspIndent(runs, style);
           if (indentRes.converted) {
             runs = indentRes.runs;
             style.firstLineChars = 200;

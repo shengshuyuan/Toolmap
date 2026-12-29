@@ -8,7 +8,7 @@ export const MAX_HTML_BYTES = 10 * 1024 * 1024;
 
 const utf8Encoder = new TextEncoder();
 const HTML_TAG_PATTERN =
-  /<!doctype\s+html|<html\b|<head\b|<body\b|<style\b|<h[1-6]\b|<p\b|<div\b|<table\b|<ul\b|<ol\b|<section\b|<article\b|<blockquote\b|<pre\b|<br\s*\/?>/i;
+  /<!doctype\s+html\b[^>]*>|<\/?(?:html|head|body|style|h[1-6]|p|div|table|ul|ol|section|article|blockquote|pre|br)(?:\s[^>]*)?\/?>/i;
 const GB_META_PATTERN = /charset\s*=\s*["']?\s*(gbk|gb2312|gb18030)\b/i;
 
 /**
@@ -52,7 +52,7 @@ export function resolveInputPayload(input) {
   const plainText = typeof input.plainText === "string" ? input.plainText : "";
   const fileName = typeof input.fileName === "string" ? input.fileName.trim() : "";
 
-  const rawToMeasure = html || plainText;
+  const rawToMeasure = html.trim() ? html : plainText;
   if (utf8Encoder.encode(rawToMeasure).byteLength > MAX_HTML_BYTES) {
     throw new Error("输入内容超过 10 MB 限制，请精简后再试");
   }

@@ -2,7 +2,7 @@
  * HTML 转 Word（.docx）工具主入口：管理输入、预览投影与本地 .docx 导出
  */
 
-import { decodeHtmlBytes, resolveInputPayload, safeDocxFilename } from "./encoding.js";
+import { MAX_HTML_BYTES, decodeHtmlBytes, resolveInputPayload, safeDocxFilename } from "./encoding.js";
 import { sanitizeHtml } from "./sanitizer.js";
 import { extractDocumentIR } from "./dom-extractor.js";
 import { applyExportOptions } from "./ir-transform.js";
@@ -11,6 +11,7 @@ import { buildDocxBlob } from "./docx-builder.js";
 import { getHtmlToDocxTemplate } from "./template.js";
 import { createToast } from "../../shared/toast.js";
 import { escapeHtml } from "../../shared/escape.js";
+import { downloadBlob } from "../../shared/file-download.js";
 
 export { getHtmlToDocxTemplate };
 
@@ -33,27 +34,16 @@ const SOURCE_LABELS = {
   file: "本地 HTML 文件",
 };
 
-/**
- * @param {Blob} blob
- * @param {string} filename
- */
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 /** @type {(() => void) | null} */
 let currentCleanup = null;
 
 /** @param {HTMLElement} mount */
 export function mountHtmlToDocxTool(mount) {
   if (!(mount instanceof HTMLElement)) return;
+  if (typeof currentCleanup === "function") {
+    currentCleanup();
+    currentCleanup = null;
+  }
   mount.innerHTML = getHtmlToDocxTemplate();
 
   /** @param {string} sel */
@@ -166,7 +156,7 @@ export function mountHtmlToDocxTool(mount) {
 
       if (!Array.isArray(ir.blocks) || ir.blocks.length === 0) {
         showToast("未提取到可见正文内容，请检查输入");
-        if (!baseIr) els.previewMeta.textContent = "等待输入";
+        renderPreviewAndDiagnostics();
         return;
       }
 
@@ -202,7 +192,7 @@ export function mountHtmlToDocxTool(mount) {
     } catch (err) {
       if (seq !== extractSeq) return;
       showToast(err instanceof Error ? err.message : "内容解析失败");
-      if (!baseIr) els.previewMeta.textContent = "等待输入";
+      renderPreviewAndDiagnostics();
     }
   }
 
@@ -210,6 +200,10 @@ export function mountHtmlToDocxTool(mount) {
   async function loadHtmlFile(file) {
     if (!/\.html?$/i.test(file.name) && file.type !== "text/html") {
       showToast("请选择 .html 或 .htm 文件");
+      return;
+    }
+    if (file.size > MAX_HTML_BYTES) {
+      showToast("文件超过 10 MB 限制，请拆分或精简后再导入");
       return;
     }
     try {
@@ -245,6 +239,28 @@ export function mountHtmlToDocxTool(mount) {
       switchTab(tabBtn.dataset.tab);
     }
   });
+
+  // 支持 WAI-ARIA tablist 方向键与 Home/End 切换
+  const tabList = mount.querySelector('[role="tablist"]');
+  if (tabList) {
+    tabList.addEventListener("keydown", (e) => {
+      const ke = /** @type {KeyboardEvent} */ (e);
+      const tabs = Array.from($$(".h2d-tab"));
+      const idx = tabs.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+      if (idx === -1 || tabs.length === 0) return;
+      let nextIdx = -1;
+      if (ke.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+      else if (ke.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (ke.key === "Home") nextIdx = 0;
+      else if (ke.key === "End") nextIdx = tabs.length - 1;
+      if (nextIdx >= 0) {
+        ke.preventDefault();
+        const nextTab = tabs[nextIdx];
+        switchTab(nextTab.dataset.tab);
+        nextTab.focus();
+      }
+    });
+  }
 
   /** @param {ClipboardEvent} e */
   const handlePaste = (e) => {

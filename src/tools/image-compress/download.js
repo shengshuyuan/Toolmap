@@ -1,23 +1,9 @@
 import { buildZip as buildSharedZip, crc32 } from "../../shared/zip.js";
+import { downloadBlob } from "../../shared/file-download.js";
 
 const MAX_ZIP_TOTAL = 500 * 1024 * 1024;
 
-export { crc32 };
-
-/**
- * @param {Blob} blob
- * @param {string} fileName
- */
-export function downloadBlob(blob, fileName) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+export { crc32, downloadBlob };
 
 /**
  * @param {Array<{ blob: Blob, name: string }>} files

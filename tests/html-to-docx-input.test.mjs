@@ -7,6 +7,7 @@ import {
   safeDocxFilename,
 } from "../src/tools/html-to-docx/encoding.js";
 import { shouldIgnorePasteTarget } from "../src/tools/html-to-docx/index.js";
+import { downloadBlob } from "../src/shared/file-download.js";
 
 // 1. UTF-8 正常解码
 const utf8Bytes = new TextEncoder().encode("<html><body><h1>139邮箱用户协议</h1></body></html>");
@@ -28,6 +29,18 @@ assert.ok(r2.html.includes("协议"));
 // 3. 输入归类：富文本 HTML / HTML 源码 / 纯文本转段落
 assert.equal(looksLikeHtmlSource("<!doctype html><p>hi</p>"), true);
 assert.equal(looksLikeHtmlSource("普通条款\n第二段"), false);
+// Minor #3: 含小于号的普通算式/模板文本不得误判为 HTML 源码
+assert.equal(looksLikeHtmlSource("price x<p+1"), false);
+assert.equal(looksLikeHtmlSource("template<div"), false);
+
+// Minor #3: html 为纯空白时，仍需校验 plainText 的 10MB 限额
+assert.throws(
+  () => resolveInputPayload({ html: "   \n  ", plainText: "a".repeat(MAX_HTML_BYTES + 1) }),
+  /10\s*MB/
+);
+
+// Minor #2: 共享 downloadBlob 导出
+assert.equal(typeof downloadBlob, "function");
 
 const rich = resolveInputPayload({ html: "<p><b>加粗</b></p>", plainText: "加粗" });
 assert.equal(rich.sourceKind, "rich-html");
