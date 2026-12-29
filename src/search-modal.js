@@ -14,6 +14,7 @@ export const TASK_SHORTCUTS = [
   { title: "统计文本字数、字符与 UTF-8 字节", toolId: "char-count", desc: "精确度量中英文字符、行数与字节数", keywords: ["字数", "字符", "统计", "字节", "长度"] },
   { title: "生成带 Logo 与容错自检的二维码", toolId: "qrcode", desc: "支持链接、WiFi 与名片，本地安全生成", keywords: ["二维码", "qr", "扫码", "名片", "wifi"] },
   { title: "合并多个 PDF 交付物或加盖水印", toolId: "pdf-tools", desc: "本地合并、拆分或给敏感材料加水印", keywords: ["pdf", "合并", "拆分", "水印", "交付"] },
+  { title: "将网页协议或 HTML 转为可编辑 Word", toolId: "html-to-docx", desc: "直接粘贴网页或上传 .html，高保真导出标准 .docx", keywords: ["html", "word", "docx", "协议", "网页转word", "富文本"] },
 ];
 
 /**

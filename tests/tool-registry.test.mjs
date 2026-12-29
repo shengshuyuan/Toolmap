@@ -6,7 +6,7 @@ assert.equal(typeof APP_VERSION, "string");
 assert.equal(typeof BUILD_LABEL, "string");
 assert.equal(typeof APP_TITLE, "string");
 
-assert.equal(TOOL_REGISTRY.length, 6, "应注册 6 个工具");
+assert.equal(TOOL_REGISTRY.length, 7, "应注册 7 个工具");
 assert.deepEqual(getToolIds(), [
   "text-diff",
   "image-compress",
@@ -14,6 +14,7 @@ assert.deepEqual(getToolIds(), [
   "qrcode",
   "markdown-editor",
   "pdf-tools",
+  "html-to-docx",
 ]);
 
 for (const tool of TOOL_REGISTRY) {
@@ -34,5 +35,6 @@ assert.equal(getToolById("char-count")?.buttonLabel, "字符统计");
 assert.equal(getToolById("qrcode")?.buttonLabel, "二维码");
 assert.equal(getToolById("markdown-editor")?.buttonLabel, "Markdown");
 assert.equal(getToolById("pdf-tools")?.buttonLabel, "PDF 工具");
+assert.equal(getToolById("html-to-docx")?.buttonLabel, "HTML 转 Word");
 
 console.log("tool registry tests passed");

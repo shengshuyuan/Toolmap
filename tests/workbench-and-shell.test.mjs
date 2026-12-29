@@ -15,7 +15,7 @@ import {
 
 // 1. Tool Registry 规范检验
 {
-  assert.equal(TOOL_REGISTRY.length, 6);
+  assert.equal(TOOL_REGISTRY.length, 7);
   assert.deepEqual(getToolIds(), [
     "text-diff",
     "image-compress",
@@ -23,6 +23,7 @@ import {
     "qrcode",
     "markdown-editor",
     "pdf-tools",
+    "html-to-docx",
   ]);
 
   for (const tool of TOOL_REGISTRY) {
@@ -96,7 +97,14 @@ import {
     tasks: TASK_SHORTCUTS,
     recents: [],
   });
-  assert.equal(emptyResults.length, 6 + 3, "空输入应展示全部6个工具及3个推荐任务");
+  assert.equal(emptyResults.length, 7 + 3, "空输入应展示全部7个工具及3个推荐任务");
+
+  const docxResults = filterSearchCandidates("docx", {
+    tools: TOOL_REGISTRY,
+    tasks: TASK_SHORTCUTS,
+    recents: [],
+  });
+  assert.ok(docxResults.some((r) => r.toolId === "html-to-docx"), "搜索'docx'必须能匹配到 HTML 转 Word");
 
   const prdResults = filterSearchCandidates("需求", {
     tools: TOOL_REGISTRY,

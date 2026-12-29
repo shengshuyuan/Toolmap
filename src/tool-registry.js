@@ -149,6 +149,27 @@ export const TOOL_REGISTRY = [
     cssPath: "./tools/pdf-tools/pdf-tools.css",
     exportName: "mountPdfToolsTool",
   },
+  {
+    id: "html-to-docx",
+    mountId: "htmlToDocxTool",
+    buttonLabel: "HTML 转 Word",
+    title: "HTML 转 Word",
+    subtitlePrefix: "将粘贴的网页内容或本地 HTML 文件转为可编辑 .docx 文档。",
+    subtitleBadge: "本地处理",
+    subtitleSuffix: " 保留原排版，内容不离开设备。",
+    subtitle: "将粘贴的网页内容或本地 HTML 文件转为可编辑 .docx 文档。 本地处理 保留原排版，内容不离开设备。",
+    name: "HTML 转 Word (.docx)",
+    hint: "粘贴网页 / HTML 文件 · 保留格式 · 标准 .docx",
+    description: "将粘贴的网页内容或本地 HTML 文件转为可编辑 .docx 文档。",
+    category: "文档与评审",
+    categoryKey: "doc-review",
+    breadcrumb: "文档与评审 / HTML 转 Word",
+    keywords: ["html", "word", "docx", "网页转word", "协议", "服务条款", "导出word", "富文本", "html转docx"],
+    iconSvg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5 2-3.5 2 3.5L15 13"/></svg>`,
+    importPath: "./tools/html-to-docx/index.js",
+    cssPath: "./tools/html-to-docx/html-to-docx.css",
+    exportName: "mountHtmlToDocxTool",
+  },
 ];
 
 /** @returns {string[]} */

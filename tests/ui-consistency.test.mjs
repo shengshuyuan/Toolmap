@@ -6,6 +6,7 @@ import { getCharCountTemplate } from "../src/tools/char-count/index.js";
 import { getQrcodeTemplate } from "../src/tools/qrcode/index.js";
 import { getMarkdownEditorTemplate } from "../src/tools/markdown-editor/index.js";
 import { getPdfToolsTemplate } from "../src/tools/pdf-tools/index.js";
+import { getHtmlToDocxTemplate } from "../src/tools/html-to-docx/index.js";
 
 const root = new URL("../", import.meta.url);
 const appCss = await readFile(new URL("assets/app.css", root), "utf8");
@@ -31,6 +32,7 @@ const cssFiles = [
   "src/tools/qrcode/qrcode.css",
   "src/tools/markdown-editor/markdown-editor.css",
   "src/tools/pdf-tools/pdf-tools.css",
+  "src/tools/html-to-docx/html-to-docx.css",
 ];
 for (const file of cssFiles) {
   const content = await readFile(new URL(file, root), "utf8");
@@ -45,6 +47,7 @@ const templates = [
   { id: "image-compress", t: getImageCompressTemplate(), breadcrumb: "素材与交付 / 图片压缩", title: "图片压缩" },
   { id: "qrcode", t: getQrcodeTemplate(), breadcrumb: "素材与交付 / 二维码", title: "二维码设计与识别" },
   { id: "pdf-tools", t: getPdfToolsTemplate(), breadcrumb: "素材与交付 / PDF 工具", title: "PDF 工具" },
+  { id: "html-to-docx", t: getHtmlToDocxTemplate(), breadcrumb: "文档与评审 / HTML 转 Word", title: "HTML 转 Word" },
 ];
 
 for (const { id, t, breadcrumb, title } of templates) {
@@ -68,6 +71,7 @@ const allCssFiles = [
   "src/tools/markdown-editor/markdown-editor.css",
   "src/tools/pdf-tools/pdf-tools.css",
   "src/tools/text-diff/text-diff.css",
+  "src/tools/html-to-docx/html-to-docx.css",
 ];
 for (const file of allCssFiles) {
   const content = await readFile(new URL(file, root), "utf8");

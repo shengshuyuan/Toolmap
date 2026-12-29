@@ -1,0 +1,681 @@
+.html-to-docx-tool.h2d-panel {
+  border-radius: var(--r2);
+  border: 1px solid var(--line);
+  background: rgb(var(--paper) / 0.9);
+  box-shadow: var(--shadow2);
+  padding: var(--pad);
+}
+
+.html-to-docx-tool [hidden] {
+  display: none !important;
+}
+
+.html-to-docx-tool.h2d-panel--enter {
+  animation: enter 0.34s ease-out both;
+}
+
+.html-to-docx-tool .h2d-head {
+  margin-bottom: 14px;
+}
+
+.html-to-docx-tool .h2d-title {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+.html-to-docx-tool .h2d-lead {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ── 主工作区双栏布局 ── */
+
+.html-to-docx-tool .h2d-workspace {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 16px;
+  align-items: start;
+}
+
+.html-to-docx-tool .h2d-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.html-to-docx-tool .h2d-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg);
+  border-radius: var(--r2);
+  padding: 4px;
+  border: 1px solid var(--line);
+}
+
+.html-to-docx-tool .h2d-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.html-to-docx-tool .h2d-tab--active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow2);
+}
+
+.html-to-docx-tool .h2d-tab:hover:not(.h2d-tab--active) {
+  color: var(--text);
+}
+
+/* ── 富文本粘贴区与文件上传区 ── */
+
+.html-to-docx-tool .h2d-paste-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px;
+  border: 1.5px dashed rgb(var(--ink) / 0.22);
+  border-radius: 14px;
+  background: rgb(var(--paper) / 0.55);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.html-to-docx-tool .h2d-paste-zone:hover,
+.html-to-docx-tool .h2d-paste-zone:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.html-to-docx-tool .h2d-paste-icon {
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.html-to-docx-tool .h2d-paste-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.html-to-docx-tool .h2d-paste-title kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.html-to-docx-tool .h2d-paste-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.html-to-docx-tool .h2d-source-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.html-to-docx-tool .h2d-source-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.html-to-docx-tool .h2d-source-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text-orange);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.html-to-docx-tool .h2d-source-stats {
+  font-size: 12px;
+  color: var(--muted2);
+}
+
+.html-to-docx-tool .h2d-source-card__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.html-to-docx-tool .h2d-source-card__tip {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted2);
+}
+
+.html-to-docx-tool .h2d-divider-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  color: var(--muted2);
+  font-size: 12px;
+}
+
+.html-to-docx-tool .h2d-divider-or::before,
+.html-to-docx-tool .h2d-divider-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.html-to-docx-tool .h2d-upload-zone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed rgba(106, 155, 204, 0.48);
+  border-radius: 12px;
+  background: rgb(var(--paper) / 0.48);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.html-to-docx-tool .h2d-upload-zone:hover,
+.html-to-docx-tool .h2d-upload-zone--drag {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.html-to-docx-tool .h2d-upload-icon {
+  color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.html-to-docx-tool .h2d-upload-copy {
+  min-width: 0;
+}
+
+.html-to-docx-tool .h2d-upload-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.html-to-docx-tool .h2d-upload-text code {
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgb(var(--ink) / 0.06);
+}
+
+.html-to-docx-tool .h2d-upload-hint {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--muted2);
+}
+
+/* ── HTML 源码输入 ── */
+
+.html-to-docx-tool .h2d-textarea {
+  width: 100%;
+  min-height: 220px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.html-to-docx-tool .h2d-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.html-to-docx-tool .h2d-source-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── 导出设置卡片 ── */
+
+.html-to-docx-tool .h2d-settings {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.html-to-docx-tool .h2d-settings__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.html-to-docx-tool .h2d-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.html-to-docx-tool .h2d-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.html-to-docx-tool .h2d-filename-wrap {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.html-to-docx-tool .h2d-filename-wrap:focus-within {
+  border-color: var(--accent);
+}
+
+.html-to-docx-tool .h2d-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  padding: 9px 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.html-to-docx-tool .h2d-input:focus {
+  outline: none;
+}
+
+.html-to-docx-tool .h2d-filename-ext {
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted2);
+  border-left: 1px solid var(--line);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  background: rgb(var(--ink) / 0.03);
+}
+
+.html-to-docx-tool .h2d-select {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.html-to-docx-tool .h2d-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.html-to-docx-tool .h2d-checkbox-row input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.html-to-docx-tool .h2d-checkbox-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.html-to-docx-tool .h2d-checkbox-copy small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ── 统一按钮风格 ── */
+
+.html-to-docx-tool .h2d-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.html-to-docx-tool .h2d-btn {
+  padding: 10px 16px;
+  border-radius: var(--btn-radius);
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.html-to-docx-tool .h2d-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.html-to-docx-tool .h2d-btn--primary {
+  flex: 1;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: var(--btn-primary-shadow);
+}
+
+.html-to-docx-tool .h2d-btn--primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+  color: #ffffff;
+}
+
+.html-to-docx-tool .h2d-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ── 右栏预览与诊断条 ── */
+
+.html-to-docx-tool .h2d-right {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.html-to-docx-tool .h2d-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.html-to-docx-tool .h2d-preview-bar__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.html-to-docx-tool .h2d-preview-bar__meta {
+  font-size: 12px;
+  color: var(--muted2);
+}
+
+.html-to-docx-tool .h2d-diag-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(180, 83, 9, 0.28);
+  background: rgba(180, 83, 9, 0.08);
+  color: var(--text-amber);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.html-to-docx-tool .h2d-preview-stage {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  min-height: 480px;
+  max-height: 760px;
+  overflow: auto;
+  padding: 18px;
+}
+
+.html-to-docx-tool .h2d-preview-empty {
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  color: var(--muted2);
+  padding: 20px;
+}
+
+.html-to-docx-tool .h2d-preview-empty__title {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.html-to-docx-tool .h2d-preview-empty__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted2);
+}
+
+/* 白底 A4 纸面（不受深色模式影响，准确呈现 Word 纸面视觉） */
+.html-to-docx-tool .h2d-paper {
+  max-width: 794px;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #1a1a1a;
+  border-radius: 6px;
+  border: 1px solid rgba(20, 20, 19, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  word-break: break-word;
+}
+
+.html-to-docx-tool .h2d-paper-sheet {
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.65;
+  color: #1a1a1a;
+}
+
+.html-to-docx-tool .h2d-paper-sheet--zh {
+  font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+
+.html-to-docx-tool .h2d-doc-h {
+  margin: 0.9em 0 0.45em;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.html-to-docx-tool .h2d-doc-h1 { font-size: 18pt; }
+.html-to-docx-tool .h2d-doc-h2 { font-size: 15pt; }
+.html-to-docx-tool .h2d-doc-h3 { font-size: 13pt; }
+.html-to-docx-tool .h2d-doc-h4 { font-size: 12pt; }
+.html-to-docx-tool .h2d-doc-h5,
+.html-to-docx-tool .h2d-doc-h6 { font-size: 11pt; }
+
+.html-to-docx-tool .h2d-doc-p {
+  margin: 0.55em 0;
+}
+
+.html-to-docx-tool .h2d-doc-hr {
+  border: none;
+  border-top: 1px solid #cccccc;
+  margin: 12px 0;
+}
+
+.html-to-docx-tool .h2d-doc-quote {
+  margin: 10px 0;
+  padding: 4px 12px;
+  border-left: 3px solid #ff642b;
+  color: #555555;
+  background: #faf9f5;
+}
+
+.html-to-docx-tool .h2d-doc-pre {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #f4f4f0;
+  color: #1f1f1f;
+  font-family: Consolas, Menlo, monospace;
+  font-size: 9.5pt;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.html-to-docx-tool .h2d-doc-code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #f4f4f0;
+  font-family: Consolas, Menlo, monospace;
+  font-size: 0.92em;
+}
+
+.html-to-docx-tool .h2d-doc-list {
+  margin: 6px 0 8px 22px;
+  padding: 0;
+}
+
+.html-to-docx-tool .h2d-doc-list li {
+  margin: 3px 0;
+}
+
+.html-to-docx-tool .h2d-doc-table-wrap {
+  overflow-x: auto;
+  margin: 10px 0;
+}
+
+.html-to-docx-tool .h2d-doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+
+.html-to-docx-tool .h2d-doc-table th,
+.html-to-docx-tool .h2d-doc-table td {
+  border: 1px solid #d0d0d0;
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.html-to-docx-tool .h2d-doc-table th {
+  background: #f4f4f0;
+  font-weight: 700;
+}
+
+.html-to-docx-tool .h2d-doc-fig {
+  margin: 10px 0;
+}
+
+.html-to-docx-tool .h2d-doc-img,
+.html-to-docx-tool .h2d-doc-inline-img {
+  max-width: 100%;
+  height: auto;
+}
+
+.html-to-docx-tool .h2d-doc-link {
+  color: #1385ee;
+  text-decoration: underline;
+}
+
+.html-to-docx-tool .h2d-doc-ext-img {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px dashed #cccccc;
+  background: #fafafa;
+  color: #666666;
+  font-size: 9.5pt;
+  font-style: italic;
+}
+
+/* ── Toast ── */
+
+.html-to-docx-tool .h2d-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 16px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--toast-bg);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 90;
+}
+
+.html-to-docx-tool .h2d-toast--show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ── 响应式 ── */
+
+@media (max-width: 960px) {
+  .html-to-docx-tool .h2d-workspace {
+    grid-template-columns: 1fr;
+  }
+  .html-to-docx-tool .h2d-preview-stage {
+    min-height: 360px;
+    padding: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .html-to-docx-tool .h2d-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

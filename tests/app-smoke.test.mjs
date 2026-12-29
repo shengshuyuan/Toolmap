@@ -7,6 +7,7 @@ import { getCharCountTemplate } from "../src/tools/char-count/index.js";
 import { getQrcodeTemplate } from "../src/tools/qrcode/index.js";
 import { getMarkdownEditorTemplate } from "../src/tools/markdown-editor/index.js";
 import { getPdfToolsTemplate } from "../src/tools/pdf-tools/index.js";
+import { getHtmlToDocxTemplate } from "../src/tools/html-to-docx/index.js";
 
 const templateMap = {
   "text-diff": getTextDiffTemplate(),
@@ -15,9 +16,10 @@ const templateMap = {
   "qrcode": getQrcodeTemplate(),
   "markdown-editor": getMarkdownEditorTemplate(),
   "pdf-tools": getPdfToolsTemplate(),
+  "html-to-docx": getHtmlToDocxTemplate(),
 };
 
-assert.equal(TOOL_REGISTRY.length, 6);
+assert.equal(TOOL_REGISTRY.length, 7);
 
 const switchMarkup = renderToolSwitchMarkup(TOOL_REGISTRY);
 const mountMarkup = renderToolMountMarkup(TOOL_REGISTRY);
@@ -28,12 +30,14 @@ assert.ok(switchMarkup.includes('data-tool-target="char-count"'));
 assert.ok(switchMarkup.includes('data-tool-target="qrcode"'));
 assert.ok(switchMarkup.includes('data-tool-target="markdown-editor"'));
 assert.ok(switchMarkup.includes('data-tool-target="pdf-tools"'));
+assert.ok(switchMarkup.includes('data-tool-target="html-to-docx"'));
 assert.ok(mountMarkup.includes('id="textDiffTool"'));
 assert.ok(mountMarkup.includes('id="imageCompressTool"'));
 assert.ok(mountMarkup.includes('id="charCountTool"'));
 assert.ok(mountMarkup.includes('id="qrcodeTool"'));
 assert.ok(mountMarkup.includes('id="markdownEditorTool"'));
 assert.ok(mountMarkup.includes('id="pdfToolsTool"'));
+assert.ok(mountMarkup.includes('id="htmlToDocxTool"'));
 
 assert.ok(templateMap["text-diff"].includes("btnCompare"));
 assert.ok(templateMap["text-diff"].includes("btnCopy"));
@@ -65,6 +69,11 @@ assert.ok(templateMap["markdown-editor"].includes("mdExportMd"));
 assert.ok(templateMap["pdf-tools"].includes("pdfMergeUpload"));
 assert.ok(templateMap["pdf-tools"].includes("pdfSplitInput"));
 assert.ok(templateMap["pdf-tools"].includes("pdfWmText"));
+
+assert.ok(templateMap["html-to-docx"].includes("h2dPasteZone"));
+assert.ok(templateMap["html-to-docx"].includes("h2dFileInput"));
+assert.ok(templateMap["html-to-docx"].includes("h2dPreviewPaper"));
+assert.ok(templateMap["html-to-docx"].includes("h2dExportBtn"));
 
 for (const tool of TOOL_REGISTRY) {
   assert.ok(templateMap[tool.id], `缺少 ${tool.id} 的模板`);
