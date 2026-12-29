@@ -13,6 +13,11 @@ assert.equal(isSafeHref("javascript:;"), false);
 assert.equal(isSafeHref("  JaVaScRiPt:alert(1)"), false);
 assert.equal(isSafeHref("#top"), false);
 assert.equal(isSafeHref(""), false);
+// Important #5: 拒绝畸形/含换行空格的伪 http(s) URL
+assert.equal(isSafeHref("http:foo"), false);
+assert.equal(isSafeHref("https:alert(1)"), false);
+assert.equal(isSafeHref("https://"), false);
+assert.equal(isSafeHref("http://example.com/a b\nc"), false);
 
 // 2. 图片源分类
 assert.equal(classifyImageSrc("data:image/png;base64,iVBOR=="), "data-image");
@@ -45,9 +50,14 @@ const badLinkEl = makeEl("a", { href: "javascript:;", onclick: "evil()" }, [], "
 const goodLinkEl = makeEl("a", { href: "https://10086.cn", onmouseover: "x()" }, [], "官网");
 const extImgEl = makeEl("img", { src: "https://cdn.example.com/pic.png", alt: "配图" });
 const dataImgEl = makeEl("img", { src: "data:image/png;base64,AAA", alt: "内嵌" });
+const svgImgEl = makeEl("image", { href: "https://cdn.example.com/svg.png", "xlink:href": "https://cdn.example.com/svg2.png" });
+const styleEl = makeEl("style", {}, [], "body{background:url(/images/bg.png);color:#333}");
+const noscriptEl = makeEl("noscript", {}, []);
+const deadImgEl = makeEl("img", { src: "https://cdn.example.com/dead.png" });
+deadImgEl.parentNode = noscriptEl;
 const titleEl = makeEl("title", {}, [], "139邮箱用户协议");
 
-const all = [titleEl, scriptEl, extCssEl, badLinkEl, goodLinkEl, extImgEl, dataImgEl];
+const all = [titleEl, scriptEl, extCssEl, badLinkEl, goodLinkEl, extImgEl, dataImgEl, svgImgEl, styleEl, noscriptEl, deadImgEl];
 const fakeDoc = {
   title: "139邮箱用户协议",
   querySelectorAll(selector) {
@@ -67,7 +77,10 @@ assert.equal(goodLinkEl.getAttribute("onmouseover"), null, "onmouseover 必须�
 assert.equal(extImgEl.getAttribute("src"), null, "外链图片 src 必须清空以防触发 CSP/网络请求");
 assert.equal(extImgEl.getAttribute("data-h2d-ext-src"), "https://cdn.example.com/pic.png");
 assert.equal(dataImgEl.getAttribute("src"), "data:image/png;base64,AAA", "data:image 应保留");
-assert.equal(result.diagnostics.externalImages, 1);
+assert.equal(svgImgEl.getAttribute("href"), null, "SVG 外部 image href 必须清除");
+assert.equal(svgImgEl.getAttribute("xlink:href"), null, "SVG 外部 xlink:href 必须清除");
+assert.ok(!styleEl.textContent.includes("/images/bg.png"), "style 中相对路径 url() 必须清除");
+assert.equal(result.diagnostics.externalImages, 1, "已移除 noscript 内的后代 img 不应计入 externalImages");
 assert.equal(result.diagnostics.strippedLinks, 1);
 assert.ok(result.diagnostics.strippedElements >= 2);
 

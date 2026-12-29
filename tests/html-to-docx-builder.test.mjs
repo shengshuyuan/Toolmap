@@ -62,6 +62,12 @@ const sampleIr = {
       items: [{ runs: [{ type: "text", text: "第一条", style: {} }] }],
     },
     {
+      type: "list",
+      ordered: true,
+      level: 0,
+      items: [{ runs: [{ type: "text", text: "第二个独立列表的第一条", style: {} }] }],
+    },
+    {
       type: "table",
       rows: [
         {
@@ -123,6 +129,12 @@ assert.ok(relsXml.includes("https://mail.10086.cn/?a=1&amp;b=2"), "超链接 URL
 assert.ok(relsXml.includes('TargetMode="External"'), "超链接关系必须声明 External");
 assert.ok(relsXml.includes('Target="media/image1.png"'), "内嵌图片关系必须指向 media/image1.png");
 assert.ok(stylesXml.includes('w:eastAsia="'), "styles.xml 必须设置中文字体 w:eastAsia");
+
+// Important #4: 多个独立 <ol> 必须分配不同的 numId 并在 numbering.xml 中设置 startOverride=1
+const numberingXml = decoder.decode(entries.get("word/numbering.xml"));
+const olNumIds = [...docXml.matchAll(/<w:numId w:val="(\d+)"\/>/g)].map((m) => m[1]);
+assert.equal(new Set(olNumIds).size, 2, "两个独立有序列表应使用不同的 numId 以重置编号");
+assert.ok(numberingXml.includes('<w:startOverride w:val="1"/>'), "numbering.xml 应包含 startOverride=1");
 
 const blobRes = await buildDocxBlob(sampleIr);
 assert.equal(blobRes.blob.type, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");

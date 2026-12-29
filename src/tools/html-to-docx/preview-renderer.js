@@ -48,7 +48,7 @@ function buildRunStyle(style) {
   }
   if (style.fontFamily) {
     const f = safeCssFont(style.fontFamily);
-    if (f) parts.push(`font-family:"${f}",sans-serif`);
+    if (f) parts.push(`font-family:'${f}',sans-serif`);
   }
   return parts.join(";");
 }
@@ -106,7 +106,7 @@ function renderRuns(runs) {
         let content = run.style?.code ? `<code class="h2d-doc-code">${escaped}</code>` : escaped;
         if (run.style?.superscript) content = `<sup>${content}</sup>`;
         else if (run.style?.subscript) content = `<sub>${content}</sub>`;
-        return css ? `<span style="${css}">${content}</span>` : content;
+        return css ? `<span style="${escapeHtml(css)}">${content}</span>` : content;
       }
       return "";
     })

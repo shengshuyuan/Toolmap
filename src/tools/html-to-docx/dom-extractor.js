@@ -190,47 +190,27 @@ async function rasterizeDataUrlToPng(dataUrl, fallbackW, fallbackH) {
 }
 
 /**
- * 在隐藏无脚本沙箱中渲染并提取计算样式，生成不可变 DocumentIR
+ * 从已挂载的沙箱 Document/Window 中提取不可变 DocumentIR（纯 DOM 遍历，可在单测中直接调用）
+ * @param {any} doc
+ * @param {any} win
  * @param {{ cleanHtml: string, title: string, diagnostics: { externalImages: number, strippedLinks: number, strippedElements: number } }} sanitized
  * @returns {Promise<any>}
  */
-export async function extractDocumentIR(sanitized) {
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("sandbox", "allow-same-origin");
-  iframe.setAttribute("aria-hidden", "true");
-  iframe.style.cssText =
-    "position:fixed;left:-9999px;top:0;width:794px;height:1px;border:0;visibility:hidden;pointer-events:none;";
-  document.body.appendChild(iframe);
+export async function extractFromDocument(doc, win, sanitized) {
+  if (!doc || !win || !doc.body) {
+    throw new Error("沙箱预览初始化失败，请重试");
+  }
 
-  try {
-    await new Promise((resolve) => {
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        resolve(undefined);
-      };
-      iframe.addEventListener("load", done, { once: true });
-      window.setTimeout(done, 5000);
-      iframe.srcdoc = injectBaseStyle(sanitized.cleanHtml);
-    });
+  const hiddenCounter = { count: 0 };
+  const stats = { paragraphs: 0, headings: 0, tables: 0, lists: 0, images: 0 };
+  /** @type {string} */
+  let firstHeadingText = "";
 
-    const doc = iframe.contentDocument;
-    const win = iframe.contentWindow;
-    if (!doc || !win || !doc.body) {
-      throw new Error("沙箱预览初始化失败，请重试");
-    }
-
-    const hiddenCounter = { count: 0 };
-    const stats = { paragraphs: 0, headings: 0, tables: 0, lists: 0, images: 0 };
-    /** @type {string} */
-    let firstHeadingText = "";
-
-    /**
-     * @param {Element} el
-     * @returns {CSSStyleDeclaration}
-     */
-    const getCS = (el) => win.getComputedStyle(el);
+  /**
+   * @param {Element} el
+   * @returns {CSSStyleDeclaration}
+   */
+  const getCS = (el) => win.getComputedStyle(el);
 
     /**
      * @param {Element} el
@@ -381,6 +361,59 @@ export async function extractDocumentIR(sanitized) {
     }
 
     /**
+     * 将单个行内元素（a/br/Apple-tab-span/img/svg/普通行内元素）转为 runs 数组
+     * @param {Element} el
+     * @returns {Promise<any[]>}
+     */
+    async function collectElementRuns(el) {
+      const tag = el.tagName.toLowerCase();
+      if (SKIP_TAGS.has(tag) || isHiddenElement(el)) return [];
+      if (tag === "br") return [{ type: "break" }];
+      if (el.classList.contains("Apple-tab-span")) return [{ type: "tab" }];
+
+      if (tag === "img" || tag === "svg") {
+        const asset = await extractImageAsset(el);
+        if (asset && asset.kind === "embedded") {
+          stats.images += 1;
+          return [
+            {
+              type: "inlineImage",
+              bytes: asset.bytes,
+              mime: asset.mime,
+              dataUrl: asset.dataUrl,
+              widthPx: asset.widthPx,
+              heightPx: asset.heightPx,
+              alt: asset.alt,
+            },
+          ];
+        }
+        if (asset && asset.kind === "external") {
+          const label = asset.alt ? asset.alt : "未命名图片";
+          return [
+            {
+              type: "text",
+              text: `[外链图片未打包：${label}]`,
+              style: { italic: true, color: "777777" },
+            },
+          ];
+        }
+        return [];
+      }
+
+      if (tag === "a") {
+        const href = el.getAttribute("href") || "";
+        const innerRuns = await collectRuns(el, el);
+        if (innerRuns.length === 0) return [];
+        if (isSafeHref(href)) {
+          return [{ type: "link", href: href.trim(), runs: innerRuns }];
+        }
+        return innerRuns;
+      }
+
+      return collectRuns(el, el);
+    }
+
+    /**
      * 收集行内子节点为 runs 数组
      * @param {Node} node
      * @param {Element} styleOwner
@@ -410,57 +443,7 @@ export async function extractDocumentIR(sanitized) {
 
         if (child.nodeType !== 1) continue;
         const el = /** @type {Element} */ (child);
-        const tag = el.tagName.toLowerCase();
-        if (SKIP_TAGS.has(tag) || isHiddenElement(el)) continue;
-
-        if (tag === "br") {
-          runs.push({ type: "break" });
-          continue;
-        }
-
-        if (el.classList.contains("Apple-tab-span")) {
-          runs.push({ type: "tab" });
-          continue;
-        }
-
-        if (tag === "img" || tag === "svg") {
-          const asset = await extractImageAsset(el);
-          if (asset && asset.kind === "embedded") {
-            stats.images += 1;
-            runs.push({
-              type: "inlineImage",
-              bytes: asset.bytes,
-              mime: asset.mime,
-              dataUrl: asset.dataUrl,
-              widthPx: asset.widthPx,
-              heightPx: asset.heightPx,
-              alt: asset.alt,
-            });
-          } else if (asset && asset.kind === "external") {
-            const label = asset.alt ? asset.alt : "未命名图片";
-            runs.push({
-              type: "text",
-              text: `[外链图片未打包：${label}]`,
-              style: { italic: true, color: "777777" },
-            });
-          }
-          continue;
-        }
-
-        if (tag === "a") {
-          const href = el.getAttribute("href") || "";
-          const innerRuns = await collectRuns(el, el);
-          if (innerRuns.length === 0) continue;
-          if (isSafeHref(href)) {
-            runs.push({ type: "link", href: href.trim(), runs: innerRuns });
-          } else {
-            runs.push(...innerRuns);
-          }
-          continue;
-        }
-
-        const nested = await collectRuns(el, el);
-        runs.push(...nested);
+        runs.push(...(await collectElementRuns(el)));
       }
 
       // 清理首尾纯普通空格（不触碰 \u00a0 不间断空格）
@@ -523,9 +506,12 @@ export async function extractDocumentIR(sanitized) {
             }
           } else if (n.nodeType === 1) {
             const subEl = /** @type {Element} */ (n);
-            if (!SKIP_TAGS.has(subEl.tagName.toLowerCase()) && !isHiddenElement(subEl)) {
-              tempRuns.push(...(await collectRuns(subEl, subEl)));
+            const subTag = subEl.tagName.toLowerCase();
+            if (SKIP_TAGS.has(subTag) || isHiddenElement(subEl)) continue;
+            if ((subTag === "p" || subTag === "div") && tempRuns.length > 0) {
+              tempRuns.push({ type: "break" });
             }
+            tempRuns.push(...(await collectElementRuns(subEl)));
           }
         }
         items.push({
@@ -753,6 +739,38 @@ export async function extractDocumentIR(sanitized) {
       },
       blocks,
     };
+}
+
+/**
+ * 在隐藏无脚本沙箱中渲染并提取计算样式，生成不可变 DocumentIR
+ * @param {{ cleanHtml: string, title: string, diagnostics: { externalImages: number, strippedLinks: number, strippedElements: number } }} sanitized
+ * @returns {Promise<any>}
+ */
+export async function extractDocumentIR(sanitized) {
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("sandbox", "allow-same-origin");
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.cssText =
+    "position:fixed;left:-9999px;top:0;width:794px;height:1px;border:0;visibility:hidden;pointer-events:none;";
+  document.body.appendChild(iframe);
+
+  try {
+    await new Promise((resolve) => {
+      let settled = false;
+      /** @type {number | undefined} */
+      let timerId;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        if (timerId !== undefined) window.clearTimeout(timerId);
+        resolve(undefined);
+      };
+      iframe.addEventListener("load", done, { once: true });
+      timerId = window.setTimeout(done, 5000);
+      iframe.srcdoc = injectBaseStyle(sanitized.cleanHtml);
+    });
+
+    return await extractFromDocument(iframe.contentDocument, iframe.contentWindow, sanitized);
   } finally {
     iframe.remove();
   }

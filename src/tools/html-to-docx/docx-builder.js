@@ -123,10 +123,11 @@ ${headingsXml}
 }
 
 /**
- * 生成多级无序(numId=1)与有序(numId=2)列表编号定义
+ * 生成多级无序(numId=1)与若干独立有序(numId=2..N)列表编号定义，保证每个独立 <ol> 从 1. 重置
+ * @param {number[]} orderedNumIds
  * @returns {string}
  */
-function buildNumberingXml() {
+function buildNumberingXml(orderedNumIds) {
   const bullets = ["•", "◦", "▪", "•", "◦", "▪"];
   const bulletLvls = bullets
     .map(
@@ -152,6 +153,15 @@ function buildNumberingXml() {
     )
     .join("\n");
 
+  const orderedNumsXml = (orderedNumIds.length > 0 ? orderedNumIds : [2])
+    .map(
+      (numId) => `  <w:num w:numId="${numId}">
+    <w:abstractNumId w:val="1"/>
+    <w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>
+  </w:num>`
+    )
+    .join("\n");
+
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:abstractNum w:abstractNumId="0">
@@ -161,7 +171,7 @@ ${bulletLvls}
 ${decimalLvls}
   </w:abstractNum>
   <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
-  <w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>
+${orderedNumsXml}
 </w:numbering>`;
 }
 
@@ -184,6 +194,9 @@ export async function buildDocxBytes(ir, options = {}) {
 
   let nextRelId = 3; // rId1=styles, rId2=numbering(reserved)
   let nextDocPrId = 1;
+  let nextOrderedNumId = 2;
+  /** @type {number[]} */
+  const orderedNumIds = [];
   let usesNumbering = false;
   let hasPng = false;
   let hasJpeg = false;
@@ -533,7 +546,11 @@ export async function buildDocxBytes(ir, options = {}) {
         }
         if (block.type === "list") {
           usesNumbering = true;
-          const numId = block.ordered ? 2 : 1;
+          let numId = 1;
+          if (block.ordered) {
+            numId = nextOrderedNumId++;
+            orderedNumIds.push(numId);
+          }
           const lvl = Math.max(0, Math.min(5, Number(block.level) || 0));
           const items = Array.isArray(block.items) ? block.items : [];
           return items
@@ -642,7 +659,7 @@ export async function buildDocxBytes(ir, options = {}) {
     { name: "word/_rels/document.xml.rels", data: docRelsXml },
   ];
   if (usesNumbering) {
-    entries.push({ name: "word/numbering.xml", data: buildNumberingXml() });
+    entries.push({ name: "word/numbering.xml", data: buildNumberingXml(orderedNumIds) });
   }
   for (const media of mediaFiles) {
     entries.push({ name: media.name, data: media.data });

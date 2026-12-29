@@ -14,6 +14,18 @@ import { escapeHtml } from "../../shared/escape.js";
 
 export { getHtmlToDocxTemplate };
 
+/**
+ * 判断粘贴发生时当前焦点是否位于其他输入控件（例如 ⌘K 搜索框、文件名或源码框）
+ * @param {any} target
+ * @returns {boolean}
+ */
+export function shouldIgnorePasteTarget(target) {
+  if (!target || typeof target !== "object") return false;
+  if (target.isContentEditable) return true;
+  const tag = String(target.tagName || "").toUpperCase();
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
 const SOURCE_LABELS = {
   "rich-html": "网页富文本",
   "html-source": "HTML 源码",
@@ -237,9 +249,8 @@ export function mountHtmlToDocxTool(mount) {
   /** @param {ClipboardEvent} e */
   const handlePaste = (e) => {
     if (mount.hidden) return;
-    const active = document.activeElement;
-    // 在文件名输入框或 HTML 源码框内保持原生粘贴行为
-    if (active === els.filename || active === els.sourceInput) return;
+    // 在任意输入控件（如 ⌘K 搜索框、文件名或源码框）内保持原生粘贴行为，不覆盖文档
+    if (shouldIgnorePasteTarget(document.activeElement)) return;
     const dt = e.clipboardData;
     if (!dt) return;
     const html = dt.getData("text/html");

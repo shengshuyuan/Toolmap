@@ -47,5 +47,8 @@ assert.ok(previewHtml.includes("padding:22px"), "窄边距应反映在纸面 pad
 assert.ok(previewHtml.includes("text-indent:2em"), "首行缩进应反映在预览中");
 assert.ok(previewHtml.includes("外链图片未打包"), "外链图片应渲染可见占位提示");
 assert.ok(!previewHtml.includes("<script"), "预览绝不包含脚本");
+// Important #2: font-family 不得使用未转义双引号破坏 style="..." 属性
+assert.ok(!previewHtml.includes('font-family:"'), "style 属性内不得出现未转义双引号");
+assert.ok(previewHtml.includes("font-family:'微软雅黑',sans-serif"), "预览应输出合法单引号 font-family");
 
 console.log("html-to-docx IR transform & preview tests passed");

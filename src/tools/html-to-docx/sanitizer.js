@@ -40,14 +40,23 @@ const EXTERNAL_LINK_RELS = new Set([
  */
 
 /**
- * 校验超链接是否属于安全且可在 Word 中打开的外部协议
+ * 校验超链接是否属于安全且可在 Word 中打开的外部协议（拒绝畸形/含空白控制字符的 URL）
  * @param {string} href
  * @returns {boolean}
  */
 export function isSafeHref(href) {
   const trimmed = String(href || "").trim();
-  if (!trimmed) return false;
-  return /^(https?:|mailto:)/i.test(trimmed);
+  if (!trimmed || /[\s\x00-\x1f]/.test(trimmed)) return false;
+  if (/^mailto:/i.test(trimmed)) {
+    return /^mailto:[^\s@]+@[^\s@]+/i.test(trimmed);
+  }
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -61,6 +70,32 @@ export function classifyImageSrc(src) {
   if (/^data:image\/[a-z0-9.+-]+;base64,/i.test(trimmed)) return "data-image";
   if (/^data:image\/svg\+xml/i.test(trimmed)) return "data-image";
   return "external";
+}
+
+/**
+ * 剥离 CSS 中的非 data: url(...) 与外部 import 规则，防止沙箱内触发 CSP 告警或外部请求
+ * @param {string} cssText
+ * @returns {string}
+ */
+function stripExternalCssUrls(cssText) {
+  return cssText
+    .replace(/@import\s+[^;]+;?/gi, "")
+    .replace(/url\(\s*(['"]?)(?!\s*data:)[^)]+\1\s*\)/gi, "none");
+}
+
+/**
+ * 判断节点是否位于已被移除的祖先子树内
+ * @param {any} el
+ * @param {Set<any>} removedRoots
+ * @returns {boolean}
+ */
+function isInsideRemovedTree(el, removedRoots) {
+  let cur = el.parentNode;
+  while (cur) {
+    if (removedRoots.has(cur)) return true;
+    cur = cur.parentNode;
+  }
+  return false;
 }
 
 /**
@@ -79,12 +114,16 @@ export function sanitizeDocumentTree(doc) {
   const title = typeof doc.title === "string" ? doc.title.trim() : "";
   /** @type {any[]} */
   const nodes = Array.from(doc.querySelectorAll("*"));
+  /** @type {Set<any>} */
+  const removedRoots = new Set();
 
   for (const el of nodes) {
+    if (removedRoots.has(el) || isInsideRemovedTree(el, removedRoots)) continue;
     const tag = String(el.tagName || "").toLowerCase();
     if (!tag) continue;
 
     if (DANGEROUS_TAGS.has(tag)) {
+      removedRoots.add(el);
       el.remove();
       diagnostics.strippedElements += 1;
       continue;
@@ -96,6 +135,7 @@ export function sanitizeDocumentTree(doc) {
         .split(/\s+/)
         .filter(Boolean);
       if (rel.length === 0 || rel.some((token) => EXTERNAL_LINK_RELS.has(token))) {
+        removedRoots.add(el);
         el.remove();
         diagnostics.strippedElements += 1;
         continue;
@@ -105,6 +145,7 @@ export function sanitizeDocumentTree(doc) {
     if (tag === "meta") {
       const httpEquiv = String(el.getAttribute("http-equiv") || "").toLowerCase();
       if (httpEquiv === "refresh" || httpEquiv === "content-security-policy") {
+        removedRoots.add(el);
         el.remove();
         diagnostics.strippedElements += 1;
         continue;
@@ -112,13 +153,10 @@ export function sanitizeDocumentTree(doc) {
     }
 
     if (tag === "style" && typeof el.textContent === "string") {
-      // 去除外部 @import 与远程 url(...)，防止沙箱内触发 CSP 拦截报错
-      el.textContent = el.textContent
-        .replace(/@import\s+[^;]+;?/gi, "")
-        .replace(/url\(\s*['"]?\s*(?:https?:|\/\/)[^)]+\)/gi, "none");
+      el.textContent = stripExternalCssUrls(el.textContent);
     }
 
-    // 清理事件处理器与危险属性
+    // 清理事件处理器、危险属性与行内外部 url()
     /** @type {Array<{ name: string, value: string }>} */
     const attrs = Array.from(el.attributes || []);
     for (const attr of attrs) {
@@ -126,8 +164,15 @@ export function sanitizeDocumentTree(doc) {
       const lower = name.toLowerCase();
       if (lower.startsWith("on") || lower === "srcdoc") {
         el.removeAttribute(name);
-      } else if (lower === "style" && /url\(\s*['"]?\s*(?:https?:|\/\/)/i.test(attr.value)) {
-        el.setAttribute(name, attr.value.replace(/url\(\s*['"]?\s*(?:https?:|\/\/)[^)]+\)/gi, "none"));
+      } else if (lower === "style" && /url\(/i.test(attr.value)) {
+        el.setAttribute(name, stripExternalCssUrls(attr.value));
+      } else if (
+        (tag === "image" || tag === "feimage" || tag === "use") &&
+        (lower === "href" || lower === "xlink:href") &&
+        classifyImageSrc(attr.value) === "external" &&
+        !String(attr.value).trim().startsWith("#")
+      ) {
+        el.removeAttribute(name);
       }
     }
 

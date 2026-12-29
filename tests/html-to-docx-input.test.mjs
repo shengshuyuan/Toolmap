@@ -6,6 +6,7 @@ import {
   resolveInputPayload,
   safeDocxFilename,
 } from "../src/tools/html-to-docx/encoding.js";
+import { shouldIgnorePasteTarget } from "../src/tools/html-to-docx/index.js";
 
 // 1. UTF-8 正常解码
 const utf8Bytes = new TextEncoder().encode("<html><body><h1>139邮箱用户协议</h1></body></html>");
@@ -50,5 +51,13 @@ assert.throws(
 assert.equal(safeDocxFilename("139邮箱/用户:协议?.html"), "139邮箱-用户-协议-.docx");
 assert.equal(safeDocxFilename("报告.docx"), "报告.docx");
 assert.equal(safeDocxFilename("   "), "document.docx");
+
+// Important #1: 全局搜索框或其他输入控件聚焦时不得劫持粘贴
+assert.equal(shouldIgnorePasteTarget({ tagName: "INPUT", isContentEditable: false }), true);
+assert.equal(shouldIgnorePasteTarget({ tagName: "TEXTAREA", isContentEditable: false }), true);
+assert.equal(shouldIgnorePasteTarget({ tagName: "SELECT", isContentEditable: false }), true);
+assert.equal(shouldIgnorePasteTarget({ tagName: "DIV", isContentEditable: true }), true);
+assert.equal(shouldIgnorePasteTarget({ tagName: "DIV", isContentEditable: false }), false);
+assert.equal(shouldIgnorePasteTarget(null), false);
 
 console.log("html-to-docx input tests passed");
