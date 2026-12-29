@@ -5,6 +5,16 @@
 
 格式参考 Keep a Changelog，版本号遵循 SemVer 风格。
 
+## [0.7.0] - 2026-12-29
+
+### Added
+- 新增「HTML 转 Word（`.docx`）」本地工具：支持在网页全选复制后直接富文本粘贴、拖拽/上传本地 `.html` / `.htm` 文件（自动识别 UTF-8 与 GBK/GB18030）以及编辑 HTML 源码
+- 通过无脚本隔离沙箱提取网页真实计算样式（含 `<style>` 类规则、居中标题、法务加粗条款、列表、合并单元格表格、超链接、内嵌图片与内联 SVG），零新增第三方大依赖生成微软 Word / WPS / Apple Pages 通用的标准 OOXML `.docx`
+- 右侧提供白底 A4 实时纸面预览与转换诊断提示（自动跳过 `display: none` 隐藏节点、降级无效 `javascript:` 链接、标记无法本地打包的外链图片），支持页边距预设与「规范中文排版」无损开关
+
+### Changed
+- 抽离纯 JS ZIP 打包模块到 `src/shared/zip.js`，由图片压缩与 HTML 转 Word 共用
+
 ## [0.6.14] - 2026-11-07
 
 ### Added
